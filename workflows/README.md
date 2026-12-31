@@ -32,14 +32,14 @@ round-trips.
   agent in this pipeline uses `structured_output=True`, and some also need
   vision. Default baked into the workflow: `qwen3.5:9b`, used for every
   agent (text and vision alike) — edit the `model` field on each
-  `ChatCompletion` node if you have something else installed.
+  `DV_ChatCompletion` node if you have something else installed.
   `lukey03/qwen3.5-9b-abliterated-vision` was tried and rejected: its
   chat template is degenerate enough that it returns valid-shaped but
   garbled content regardless of structured-output mechanism (see
   [ADR-009](../project-management/ADRs/ADR-009-native-structured-output-mode.md)).
-- **Thinking is off by default.** Node `18` (`OllamaOptionDisableThinking`,
+- **Thinking is off by default.** Node `18` (`DV_OllamaOptionDisableThinking`,
   `disable_thinking=True`) sits at the end of the options chain every
-  `ChatCompletion` node reads from. Without it, a thinking-capable model
+  `DV_ChatCompletion` node reads from. Without it, a thinking-capable model
   routinely burns its whole `max_tokens` budget on chain-of-thought and
   never emits the closing JSON — `chat_structured` then fails validation
   against an empty string. Flip node `18`'s `disable_thinking` to `False`
@@ -56,11 +56,11 @@ round-trips.
   reloads the model at its default context on every call, undoing any
   priming; the native endpoint doesn't have that problem and applies
   `options` and structured output atomically in one request. Every
-  `ChatCompletion` node's `timeout_secs=600` for the same headroom reason;
+  `DV_ChatCompletion` node's `timeout_secs=600` for the same headroom reason;
   lower it if your hardware is faster than the machine this was tuned
   against.
 - To use `DV_LlamaCppClient` instead of `DV_OllamaClient`, swap node `1`'s
-  `class_type` and `host` — every `ChatCompletion` node keeps working
+  `class_type` and `host` — every `DV_ChatCompletion` node keeps working
   unchanged, since both emit the same `LLM_CLIENT` type (ADR-007). Note
   llama-server's context is fixed at process launch (`--ctx-size`), not
   a per-request setting — node `17`'s `num_ctx` only affects Ollama.
@@ -143,7 +143,7 @@ FormatString→ChatCompletion (Agent 1: Intent Compiler)     [no image]   │
    pair after node `14` yourself if you want the second round.
 
 2. **Structured output carries whole objects, not just fields.**
-   `ChatCompletion`'s `response` output is the full JSON object
+   `DV_ChatCompletion`'s `response` output is the full JSON object
    (`parsed.model_dump_json()`), and — since `structured_output=True` also
    adds one extra named output per top-level schema property — a specific
    nested object can be pulled out directly by name (e.g. Agent 3's
@@ -152,16 +152,16 @@ FormatString→ChatCompletion (Agent 1: Intent Compiler)     [no image]   │
    than ltx.md's `{{ x | tojson(indent=2) }}`, since `x` arrives already
    JSON-encoded.
 
-3. **List-valued template variables are JSON strings.** `FormatString`'s
+3. **List-valued template variables are JSON strings.** `DV_FormatString`'s
    dynamic inputs are always `STRING`; there's no native list socket. Fields
    like `preservation_requirements` or `extraction_hints` are typed as JSON
    arrays (e.g. `["keep hairstyle"]`) and unpacked in-template with the
-   `fromjson` filter your repo's `FormatString` already ships. Leave them as
+   `fromjson` filter your repo's `DV_FormatString` already ships. Leave them as
    empty string `""` to omit the section entirely — falsy-string `{% if %}`
    checks guard every optional block, so `fromjson` is never called on an
    empty value.
 
-4. **`output_schema` is intentionally shallow.** `ChatCompletion` only
+4. **`output_schema` is intentionally shallow.** `DV_ChatCompletion` only
    enforces *top-level* property types (see `_build_structured_model` in
    `src/comfydv/ollama.py`) — it doesn't validate nested structure. The
    detailed nested shape each agent must produce (e.g. every field inside
@@ -169,10 +169,10 @@ FormatString→ChatCompletion (Agent 1: Intent Compiler)     [no image]   │
    JSON example embedded in that agent's system prompt (verbatim from
    ltx.md), so nothing is lost — the `output_schema` JSON here just needs to
    get the top-level field list and types right, which is also all
-   `ChatCompletion` uses it for.
+   `DV_ChatCompletion` uses it for.
 
 5. **Required fields exclude anything legitimately blank.** A `required`
-   *string* field is forced non-empty by `ChatCompletion`
+   *string* field is forced non-empty by `DV_ChatCompletion`
    (`Field(..., min_length=1)`) to catch blank-output failures. Fields that
    are correctly empty on a non-nominal status — Director's `prompt` on
    `UNSATISFIABLE`, Judge's `refinement_instruction` on `PASS`, Refiner's
@@ -192,7 +192,7 @@ this repo's actual node code (not just read — executed), with mocked
 `comfy`/`server`/`folder_paths` modules the way `tests/conftest.py` does:
 
 - Every `[node_id, index]` link target resolves to a real node.
-- Every `FormatString` template's variables (via the same
+- Every `DV_FormatString` template's variables (via the same
   `jinja_env.parse` + `meta.find_undeclared_variables` AST extraction
   `_extract_keys` uses) exactly match the inputs supplied in the workflow.
 - Every template renders through the real `FormatString.format_string()`

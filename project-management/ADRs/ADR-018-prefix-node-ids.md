@@ -13,7 +13,8 @@ _Deciders:_ darth-veitcher
 
 ComfyUI keeps one class for each node ID. Each pack writes its nodes into one shared
 `NODE_CLASS_MAPPINGS`. ComfyUI reads `custom_nodes/` with `os.listdir()` and does not sort it, so the
-pack that loads last wins. Only the core node IDs are protected.
+pack that loads last wins. ComfyUI does not let a pack replace a core node ID, but it lets a pack
+replace the node ID of another pack.
 
 comfydv 0.2.0 and earlier registered bare IDs such as `FormatString` and `RandomChoice`.
 ComfyLab-Pack (`bugltd/ComfyLab-Pack`) also registers `FormatString`, because it uses the Python
@@ -38,8 +39,9 @@ exist.
    (`src/js/node_id_migration.js`):
    - A node with `properties.cnr_id` `comfydv`, or an `aux_id` that ends in `/comfydv`, is ours.
    - A node with a different `cnr_id` or `aux_id` belongs to another pack. It keeps its ID.
-   - A node with no pack ID is ours when a fingerprint matches. For `FormatString`, the first widget
-     value is `Simple` or `Jinja2`.
+   - A node with no pack ID is ours when its fingerprint matches. A fingerprint is a check of the
+     saved widget values of one node type. For `FormatString`, the first widget value is `Simple` or
+     `Jinja2`.
    - Without a fingerprint, a node with no pack ID is ours only when no other pack registers the
      released ID now.
 4. comfydv does not register the released IDs as aliases. An alias would clash with the other packs
@@ -55,8 +57,8 @@ exist.
 **Harder / constrained:**
 - An API-format workflow, or a script that posts to `/prompt`, must use the new `class_type`. The
   migration runs only in the frontend.
-- A node that was saved with no pack ID, no fingerprint, and a released ID that another pack
-  registers keeps the other pack's class. Replace it by hand.
+- A saved node with no pack ID, no fingerprint, and a released ID that another pack registers keeps
+  the class of the other pack. Replace it by hand.
 - A new node must use the `DV_` prefix. `tests/test_node_ids.py` fails for an ID without it.
 
 ## Considered Alternatives
