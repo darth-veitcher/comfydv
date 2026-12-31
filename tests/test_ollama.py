@@ -305,7 +305,7 @@ class TestUS4ChatCompletion:
     def test_chat_model_receives_wired_string(self):
         """Wiring LLMLoadModel.model_name → ChatCompletion.model works."""
         fake = _FakeProvider(chat_response="ok")
-        _, _, used_model, _ = ChatCompletion().chat(
+        _, _, used_model, *_ = ChatCompletion().chat(
             client=fake, model="llama3:latest", prompt="hi"
         )["result"]
         assert used_model == "llama3:latest"
@@ -318,12 +318,16 @@ class TestUS4ChatCompletion:
             "OLLAMA_HISTORY",
             "STRING",
             "INT",
+            "LLM_CLIENT",
+            "OLLAMA_OPTIONS",
         )
         assert ChatCompletion.RETURN_NAMES == (
             "response",
             "updated_history",
             "model_name",
             "seed_used",
+            "client",
+            "options",
         )
 
     def test_chat_is_output_node(self):
@@ -341,23 +345,54 @@ class TestUS4ChatCompletion:
         ret = ChatCompletion().chat(client=fake, model="m", prompt="hi")
         assert "hello world" in ret["ui"]["text"][0]
 
-    def test_chat_result_is_4_tuple(self):
+    def test_chat_result_is_6_tuple(self):
         fake = _FakeProvider(chat_response="hello")
         ret = ChatCompletion().chat(client=fake, model="m", prompt="hi")
         assert isinstance(ret["result"], tuple)
-        assert len(ret["result"]) == 4
-        response, history, model_name, seed_used = ret["result"]
+        assert len(ret["result"]) == 6
+        response, history, model_name, seed_used, client, options = ret["result"]
         assert response == "hello"
         assert isinstance(history, list)
         assert model_name == "m"
         assert seed_used == 0
+        assert client is fake
+        assert options is None
+
+    def test_chat_passes_client_and_options_through_unchanged(self):
+        """client and options come out as they went in, so one Client and one
+        options chain can feed the next Chat Completion in a chain."""
+        fake = _FakeProvider(chat_response="hello")
+        opts = {"temperature": 0.2, "seed": 7}
+        ret = ChatCompletion().chat(client=fake, model="m", prompt="hi", options=opts)
+        *_, client, options = ret["result"]
+        assert client is fake
+        assert options == {"temperature": 0.2, "seed": 7}
+
+    def test_structured_fields_keep_index_3_after_the_passthroughs(self):
+        """The passthroughs trail seed_used. A saved link to a structured
+        field by output index (3 onward) must still find that field."""
+        fake = _FakeProvider(
+            structured_field_values={"summary": "s", "score": 1, "is_positive": False}
+        )
+        ret = ChatCompletion().chat(
+            client=fake,
+            model="m",
+            prompt="hi",
+            structured_output=True,
+            output_schema=_MULTI_FIELD_SCHEMA,
+            unique_id="n-pass",
+        )
+        assert ChatCompletion.RETURN_NAMES[3:6] == ("summary", "score", "is_positive")
+        assert ret["result"][3:6] == ("s", 1, False)
+        assert ChatCompletion.RETURN_NAMES[-3:] == ("seed_used", "client", "options")
+        assert ret["result"][-2] is fake
 
     def test_chat_result_seed_used_reflects_pinned_seed(self):
         fake = _FakeProvider(chat_response="hello")
         ret = ChatCompletion().chat(
             client=fake, model="m", prompt="hi", options={"seed": 42}
         )
-        _, _, _, seed_used = ret["result"]
+        _, _, _, seed_used, _, _ = ret["result"]
         assert seed_used == 42
 
     def test_chat_has_timeout_secs_input(self):
@@ -553,8 +588,10 @@ class TestStructuredOutput:
             "model_name",
             "output",
             "seed_used",
+            "client",
+            "options",
         )
-        assert len(ret["result"]) == 5
+        assert len(ret["result"]) == 7
         assert ret["result"][3] == "clean text"
         assert json.loads(ret["result"][0]) == {"output": "clean text"}
 
@@ -582,6 +619,8 @@ class TestStructuredOutput:
             "INT",
             "BOOLEAN",
             "INT",
+            "LLM_CLIENT",
+            "OLLAMA_OPTIONS",
         )
         assert ChatCompletion.RETURN_NAMES == (
             "response",
@@ -591,8 +630,10 @@ class TestStructuredOutput:
             "score",
             "is_positive",
             "seed_used",
+            "client",
+            "options",
         )
-        _, _, _, summary, score, is_positive, _seed = ret["result"]
+        _, _, _, summary, score, is_positive, _seed, _client, _opts = ret["result"]
         assert summary == "great"
         assert score == 9
         assert isinstance(score, int)
@@ -620,7 +661,7 @@ class TestStructuredOutput:
             output_schema=_SCHEMA_WITH_OPTIONAL_NULLABLE_FIELD,
             unique_id="n3b",
         )
-        _, _, _, output, duration_seconds, _seed = ret["result"]
+        _, _, _, output, duration_seconds, *_ = ret["result"]
         assert output == "hi"
         assert duration_seconds is None  # FLOAT socket; only STRING coerces None to ""
 
@@ -649,7 +690,7 @@ class TestStructuredOutput:
             structured_output=True,
             unique_id="n5",
         )
-        assert len(ChatCompletion.RETURN_TYPES) == 5
+        assert len(ChatCompletion.RETURN_TYPES) == 7
 
         fake2 = _FakeProvider(chat_response="x")
         ChatCompletion().chat(
@@ -1110,6 +1151,8 @@ class TestUpdateStructuredOutputsRoute:
             "updated_history",
             "model_name",
             "seed_used",
+            "client",
+            "options",
         ]
 
     def test_valid_schema_returns_dynamic_outputs(self):
@@ -1130,6 +1173,8 @@ class TestUpdateStructuredOutputsRoute:
             "score",
             "is_positive",
             "seed_used",
+            "client",
+            "options",
         ]
         assert types == [
             "STRING",
@@ -1139,6 +1184,8 @@ class TestUpdateStructuredOutputsRoute:
             "INT",
             "BOOLEAN",
             "INT",
+            "LLM_CLIENT",
+            "OLLAMA_OPTIONS",
         ]
 
     def test_invalid_json_while_typing_falls_back_to_base_outputs(self):
@@ -1157,6 +1204,8 @@ class TestUpdateStructuredOutputsRoute:
             "updated_history",
             "model_name",
             "seed_used",
+            "client",
+            "options",
         ]
 
     def test_incomplete_schema_missing_properties_falls_back_to_base_outputs(self):
@@ -1172,6 +1221,8 @@ class TestUpdateStructuredOutputsRoute:
             "updated_history",
             "model_name",
             "seed_used",
+            "client",
+            "options",
         ]
 
     def test_response_reflects_class_state_not_just_this_call(self):
@@ -1185,8 +1236,8 @@ class TestUpdateStructuredOutputsRoute:
                 "output_schema": _SINGLE_FIELD_SCHEMA,
             }
         )
-        assert ChatCompletion.RETURN_NAMES[-2] == "output"
-        assert ChatCompletion.RETURN_NAMES[-1] == "seed_used"
+        assert ChatCompletion.RETURN_NAMES[-4] == "output"
+        assert ChatCompletion.RETURN_NAMES[-3] == "seed_used"
 
         data = self._call(
             {"unique_id": "r5", "structured_output": False, "output_schema": "{}"}
@@ -1196,6 +1247,8 @@ class TestUpdateStructuredOutputsRoute:
             "updated_history",
             "model_name",
             "seed_used",
+            "client",
+            "options",
         ]
         assert ChatCompletion.RETURN_NAMES == ChatCompletion._BASE_RETURN_NAMES
 

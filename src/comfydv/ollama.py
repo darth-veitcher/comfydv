@@ -489,20 +489,22 @@ def _coerce_structured_value(value, comfy_type: str):
 class ChatCompletion:
     OUTPUT_NODE = True
 
-    # "seed_used" is always the LAST output, after any dynamic structured-
-    # output fields — not inserted right after model_name — so a schema's
-    # fields keep starting at the same fixed index (3) they occupied before
-    # this output existed. Already-wired workflows (e.g.
+    # The trailing outputs ("seed_used", then the "client" and "options"
+    # passthroughs) always come AFTER any dynamic structured-output fields —
+    # not inserted right after model_name — so a schema's fields keep
+    # starting at the same fixed index (3) they occupied before these
+    # outputs existed. A new trailing output goes at the end of
+    # _TAIL_RETURN_*, never in front of an existing one. Already-wired workflows (e.g.
     # workflows/ltx-i2v-pipeline.json) link FormatString inputs to a
     # ChatCompletion node's dynamic field by output *index*; inserting a
     # new fixed output ahead of those fields would silently repoint every
     # such link at the wrong socket.
     _FIXED_RETURN_TYPES = ("STRING", "OLLAMA_HISTORY", "STRING")
     _FIXED_RETURN_NAMES = ("response", "updated_history", "model_name")
-    _SEED_RETURN_TYPE = ("INT",)
-    _SEED_RETURN_NAME = ("seed_used",)
-    _BASE_RETURN_TYPES = _FIXED_RETURN_TYPES + _SEED_RETURN_TYPE
-    _BASE_RETURN_NAMES = _FIXED_RETURN_NAMES + _SEED_RETURN_NAME
+    _TAIL_RETURN_TYPES = ("INT", "LLM_CLIENT", "OLLAMA_OPTIONS")
+    _TAIL_RETURN_NAMES = ("seed_used", "client", "options")
+    _BASE_RETURN_TYPES = _FIXED_RETURN_TYPES + _TAIL_RETURN_TYPES
+    _BASE_RETURN_NAMES = _FIXED_RETURN_NAMES + _TAIL_RETURN_NAMES
 
     # Per-node-instance structured-output config, keyed by unique_id — same
     # pattern as FormatString.node_configs.
@@ -572,13 +574,13 @@ class ChatCompletion:
             return
         names = tuple(schema["properties"].keys())
         # Dynamic fields land between the fixed base outputs and the
-        # trailing seed_used — see _SEED_RETURN_TYPE's comment above.
+        # trailing outputs — see the comment above _FIXED_RETURN_TYPES.
         cls.RETURN_TYPES = (
             cls._FIXED_RETURN_TYPES
             + _comfy_types_for_schema(schema)
-            + cls._SEED_RETURN_TYPE
+            + cls._TAIL_RETURN_TYPES
         )
-        cls.RETURN_NAMES = cls._FIXED_RETURN_NAMES + names + cls._SEED_RETURN_NAME
+        cls.RETURN_NAMES = cls._FIXED_RETURN_NAMES + names + cls._TAIL_RETURN_NAMES
 
     def chat(
         self,
@@ -714,8 +716,9 @@ class ChatCompletion:
             else f"{status_line}{response_text}"
         )
 
-        # seed_used is appended last, after any dynamic structured fields —
-        # see ChatCompletion's _SEED_RETURN_TYPE comment for why.
+        # The trailing outputs come last, after any dynamic structured fields —
+        # see the comment above ChatCompletion._FIXED_RETURN_TYPES for why.
+        # client and options pass through unchanged, like model_name.
         result_tuple = (response_text, updated, effective_model)
         if structured_output:
             assert schema is not None  # structured_output implies this was parsed
@@ -725,7 +728,7 @@ class ChatCompletion:
                 for name, ctype in zip(schema["properties"].keys(), comfy_types)
             )
             result_tuple += extra
-        result_tuple += (seed_used,)
+        result_tuple += (seed_used, client, options)
 
         return {
             "ui": {"text": [ui_text]},

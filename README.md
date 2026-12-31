@@ -151,6 +151,10 @@ The node shows the response, and the `response` output gives it to the next node
 | `updated_history` | The conversation so far, for the next **Chat Completion** |
 | `model_name` | The model that answered |
 | `seed_used` | The seed of the attempt that succeeded. Use it to repeat a result. |
+| `client` | The `client` input, unchanged. Connect it to the next **Chat Completion**. |
+| `options` | The `options` input, unchanged. It is empty when you do not connect `options`. |
+
+To chain two **Chat Completion** nodes, connect `client`, `options` and `model_name` of the first node to the second node. Then you need only one client and one set of option nodes.
 
 A complete graph looks like this:
 
@@ -171,7 +175,7 @@ Set `structured_output` to `true` on **Chat Completion**. Then write a JSON Sche
 {"type": "object", "properties": {"subject": {"type": "string"}, "count": {"type": "integer"}}, "required": ["subject"]}
 ```
 
-The node adds one output for each field, with a ComfyUI type: `STRING`, `INT`, `FLOAT` or `BOOLEAN`. The `response` output gives all the fields as one JSON text. If the model does not give a valid value for each required field, the node retries. After the last retry, it stops with an error.
+The node adds one output for each field, with a ComfyUI type: `STRING`, `INT`, `FLOAT` or `BOOLEAN`. The field outputs come after `model_name` and before `seed_used`. The `response` output gives all the fields as one JSON text. If the model does not give a valid value for each required field, the node retries. After the last retry, it stops with an error.
 
 ![Structured output](docs/assets/structured_output.png)
 
