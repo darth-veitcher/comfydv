@@ -30,7 +30,8 @@ _This release is published under the MIT License._
 
 **Detailed Changes**: [vX.X.X...vX.X.X](https://domain.com/namespace/repo/compare/vX.X.X...vX.X.X)
 
-#}{#  # Set line width to 1000 to avoid wrapping as GitHub will handle it
+#}{%  from '.components/macros.md.j2' import previous_release_tag
+%}{#  # Set line width to 1000 to avoid wrapping as GitHub will handle it
 #}{%  set max_line_width = max_line_width | default(1000)
 %}{%  set hanging_indent = hanging_indent | default(2)
 %}{%  set license_name = license_name | default("", True)
@@ -44,10 +45,11 @@ _This release is published under the MIT License._
 %}{#    # Not the first release so generate notes normally
 #}{%    include ".components/versioned_changes.md.j2"
 -%}{#
-#}{%    set prev_release_index = curr_release_index + 1
+#}{#    comfydv: compare a stable release with the previous stable release,
+        not with the last pre-release. See previous_release_tag in macros.md.j2.
+#}{%    set prev_version_tag = previous_release_tag(releases, release) | trim
 %}{#
-#}{%    if 'compare_url' is filter and prev_release_index < releases | length
-%}{%      set prev_version_tag = releases[prev_release_index].version.as_tag()
+#}{%    if 'compare_url' is filter and prev_version_tag != ""
 %}{%      set new_version_tag = release.version.as_tag()
 %}{%      set version_compare_url = prev_version_tag | compare_url(new_version_tag)
 %}{%      set detailed_changes_link = '[{}...{}]({})'.format(

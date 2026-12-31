@@ -6,7 +6,8 @@ _This release is published under the MIT License._            # Release Notes On
 
 {{ change_sections }}
 
-#}{{
+#}{%  from 'macros.md.j2' import collect_release_elements
+%}{{
 "## %s (%s)\n" | format(
   release.version.as_semver_tag(),
   release.tagged_date.strftime("%Y-%m-%d")
@@ -15,6 +16,11 @@ _This release is published under the MIT License._            # Release Notes On
 %}{{    "\n_This release is published under the %s License._\n" | format(license_name)
 }}{%  endif
 %}{#
-#}{%  set commit_objects = release["elements"] | dictsort
+#}{#  comfydv: PSR's default reads release["elements"], the commits since the
+    previous tag. A stable release also takes the commits of the pre-releases
+    just before it. See collect_release_elements in macros.md.j2.
+#}{%  set elements_ns = namespace(elements={})
+%}{%  set _ = collect_release_elements(releases, release, elements_ns)
+%}{%  set commit_objects = elements_ns.elements | dictsort
 %}{%  include "changes.md.j2"
 -%}
