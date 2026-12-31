@@ -305,7 +305,7 @@ class TestUS4ChatCompletion:
     def test_chat_model_receives_wired_string(self):
         """Wiring LLMLoadModel.model_name → ChatCompletion.model works."""
         fake = _FakeProvider(chat_response="ok")
-        _, _, used_model, _ = ChatCompletion().chat(
+        _, _, used_model, *_ = ChatCompletion().chat(
             client=fake, model="llama3:latest", prompt="hi"
         )["result"]
         assert used_model == "llama3:latest"
@@ -661,7 +661,7 @@ class TestStructuredOutput:
             output_schema=_SCHEMA_WITH_OPTIONAL_NULLABLE_FIELD,
             unique_id="n3b",
         )
-        _, _, _, output, duration_seconds, _seed = ret["result"]
+        _, _, _, output, duration_seconds, *_ = ret["result"]
         assert output == "hi"
         assert duration_seconds is None  # FLOAT socket; only STRING coerces None to ""
 
@@ -690,7 +690,7 @@ class TestStructuredOutput:
             structured_output=True,
             unique_id="n5",
         )
-        assert len(ChatCompletion.RETURN_TYPES) == 5
+        assert len(ChatCompletion.RETURN_TYPES) == 7
 
         fake2 = _FakeProvider(chat_response="x")
         ChatCompletion().chat(
