@@ -47,10 +47,12 @@ On `main`, the workflow does these steps:
 
 1. Calculate the next version.
 2. Write it to `[project] version` in `pyproject.toml`, and run `uv lock` to write it to `uv.lock`.
-3. Add an entry to `CHANGELOG.md`, directly under the `<!-- version list -->` marker.
+3. Add an entry to `CHANGELOG.md`, directly under the `<!-- version list -->` marker. The entry lists
+   all the changes since the last stable release, including the changes of the `-dev.N` pre-releases.
 4. Commit `chore(release): X.Y.Z`, and tag `vX.Y.Z`.
 5. Build the wheel and the sdist with `uv build`.
-6. Publish to PyPI, and create a GitHub Release with both files.
+6. Publish to PyPI, and create a GitHub Release with both files. The release notes list the same
+   changes as the `CHANGELOG.md` entry.
 7. Publish to the Comfy Registry, then check that the Registry lists the new version.
 8. Merge `main` into `develop`.
 

@@ -228,3 +228,61 @@
 #}{%    set ns.commits = ordered_commits
 %}{%  endmacro
 %}
+
+
+{#
+  MACRO: collect the commits of a release (comfydv)
+  - PSR puts each commit in the release of the first tag after it. A
+    pre-release tag on develop (vX.Y.Z-dev.N) is a release too, so a stable
+    release made after pre-releases holds only the commits since the last
+    pre-release, and its notes can be empty.
+  - For a stable release, this macro also collects the commits of the
+    pre-releases that come just before it (back to the previous stable
+    release). For a pre-release, it collects only that release.
+  - parameter: releases, the released versions, newest first
+  - parameter: release, the release to collect
+  - parameter: ns (namespace) with an `elements` dict (commit type -> commits)
+  - returns None but fills ns.elements
+#}{%  macro collect_release_elements(releases, release, ns)
+%}{%    set state = namespace(started=false, stopped=false)
+%}{%    for candidate in releases
+%}{%      if not state.stopped
+%}{%        if candidate.version == release.version
+%}{%          set state.started = true
+%}{%        elif state.started and not candidate.version.is_prerelease
+%}{%          set state.stopped = true
+%}{%        endif
+%}{%        if state.started and not state.stopped
+%}{%          for type_, commits in candidate["elements"].items()
+%}{%            set _ = ns.elements.update({type_: ns.elements.get(type_, []) + commits})
+%}{%          endfor
+%}{%          if release.version.is_prerelease
+%}{%            set state.stopped = true
+%}{%          endif
+%}{%        endif
+%}{%      endif
+%}{%    endfor
+%}{%  endmacro
+%}
+
+
+{#
+  MACRO: find the release that a release's "Detailed Changes" link starts at (comfydv)
+  - A stable release compares with the previous stable release, so that the
+    link covers the pre-releases too. A pre-release compares with the
+    release just before it.
+  - returns the tag of that release, or "" for the first release
+#}{%  macro previous_release_tag(releases, release)
+%}{%    set state = namespace(started=false, tag="")
+%}{%    for candidate in releases
+%}{%      if state.tag == ""
+%}{%        if candidate.version == release.version
+%}{%          set state.started = true
+%}{%        elif state.started and (release.version.is_prerelease or not candidate.version.is_prerelease)
+%}{%          set state.tag = candidate.version.as_tag()
+%}{%        endif
+%}{%      endif
+%}{%    endfor
+%}{{    state.tag
+}}{%  endmacro
+%}
