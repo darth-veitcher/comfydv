@@ -1,9 +1,9 @@
 import { app } from "../../scripts/app.js";
 
 app.registerExtension({
-    name: "org.darthveitcher.FormatString",
+    name: "org.darthveitcher.DV_FormatString",
     async beforeRegisterNodeDef(nodeType, nodeData, app) {
-        if (nodeData.name === "FormatString") {
+        if (nodeData.name === "DV_FormatString") {
 
             const onNodeCreated = nodeType.prototype.onNodeCreated;
             nodeType.prototype.onNodeCreated = function () {
@@ -18,7 +18,7 @@ app.registerExtension({
                     templateTypeWidget.callback = () => this.updateNodeConfig();
                     templateWidget.callback = () => this.updateNodeConfig();
                 } else {
-                    console.warn("FormatString: template widgets not found; live output updates are disabled for this node");
+                    console.warn("Format String: template widgets not found; live output updates are disabled for this node");
                 }
                 
                 // Add load button

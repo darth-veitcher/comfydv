@@ -229,7 +229,7 @@ def test_package_imports_without_comfyui():
     script = (
         "import sys; import comfydv; "
         "assert 'comfy' not in sys.modules; "
-        "assert 'FormatString' in comfydv.NODE_CLASS_MAPPINGS"
+        "assert 'DV_FormatString' in comfydv.NODE_CLASS_MAPPINGS"
     )
     result = subprocess.run(
         [sys.executable, "-c", script],

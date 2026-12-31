@@ -794,12 +794,6 @@ async def get_format_string_node_config(request: web.Request) -> web.Response:
     return web.json_response(config)
 
 
-# Node registration for ComfyUI
-NODE_CLASS_MAPPINGS = {"FormatString": FormatString}
-
-NODE_DISPLAY_NAME_MAPPINGS = {"FormatString": "Format String"}
-
-
 # Register the routes only inside ComfyUI. Outside it (tests, docs builds, a
 # `pip install comfydv`), there is no PromptServer, and the module must still
 # import (constitution IV).

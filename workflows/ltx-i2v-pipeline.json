@@ -1,6 +1,6 @@
 {
   "1": {
-    "class_type": "OllamaClient",
+    "class_type": "DV_OllamaClient",
     "_meta": {
       "title": "Ollama Server"
     },
@@ -18,7 +18,7 @@
     }
   },
   "16": {
-    "class_type": "OllamaOptionMaxTokens",
+    "class_type": "DV_OllamaOptionMaxTokens",
     "_meta": {
       "title": "Max Tokens (headroom for thinking models)"
     },
@@ -27,7 +27,7 @@
     }
   },
   "17": {
-    "class_type": "OllamaOptionExtraBody",
+    "class_type": "DV_OllamaOptionExtraBody",
     "_meta": {
       "title": "Context Size (fits long system prompts + thinking)"
     },
@@ -40,7 +40,7 @@
     }
   },
   "3": {
-    "class_type": "FormatString",
+    "class_type": "DV_FormatString",
     "_meta": {
       "title": "Agent 1 \u2014 Intent Compiler: User Message"
     },
@@ -57,7 +57,7 @@
     }
   },
   "4": {
-    "class_type": "ChatCompletion",
+    "class_type": "DV_ChatCompletion",
     "_meta": {
       "title": "Agent 1 \u2014 Intent Compiler"
     },
@@ -83,7 +83,7 @@
     }
   },
   "5": {
-    "class_type": "FormatString",
+    "class_type": "DV_FormatString",
     "_meta": {
       "title": "Agent 2 \u2014 Scene Grounder: User Message"
     },
@@ -95,7 +95,7 @@
     }
   },
   "6": {
-    "class_type": "ChatCompletion",
+    "class_type": "DV_ChatCompletion",
     "_meta": {
       "title": "Agent 2 \u2014 Scene Grounder"
     },
@@ -125,7 +125,7 @@
     }
   },
   "7": {
-    "class_type": "FormatString",
+    "class_type": "DV_FormatString",
     "_meta": {
       "title": "Agent 3 \u2014 Manifest Verifier: User Message"
     },
@@ -140,7 +140,7 @@
     }
   },
   "8": {
-    "class_type": "ChatCompletion",
+    "class_type": "DV_ChatCompletion",
     "_meta": {
       "title": "Agent 3 \u2014 Manifest Verifier"
     },
@@ -170,7 +170,7 @@
     }
   },
   "9": {
-    "class_type": "FormatString",
+    "class_type": "DV_FormatString",
     "_meta": {
       "title": "Agent 4 \u2014 Director: User Message"
     },
@@ -199,7 +199,7 @@
     }
   },
   "10": {
-    "class_type": "ChatCompletion",
+    "class_type": "DV_ChatCompletion",
     "_meta": {
       "title": "Agent 4 \u2014 Director"
     },
@@ -229,7 +229,7 @@
     }
   },
   "11": {
-    "class_type": "FormatString",
+    "class_type": "DV_FormatString",
     "_meta": {
       "title": "Agent 5 \u2014 Judge: User Message"
     },
@@ -256,7 +256,7 @@
     }
   },
   "12": {
-    "class_type": "ChatCompletion",
+    "class_type": "DV_ChatCompletion",
     "_meta": {
       "title": "Agent 5 \u2014 Judge"
     },
@@ -286,7 +286,7 @@
     }
   },
   "13": {
-    "class_type": "FormatString",
+    "class_type": "DV_FormatString",
     "_meta": {
       "title": "Agent 6 \u2014 Refiner: User Message"
     },
@@ -317,7 +317,7 @@
     }
   },
   "14": {
-    "class_type": "ChatCompletion",
+    "class_type": "DV_ChatCompletion",
     "_meta": {
       "title": "Agent 6 \u2014 Refiner"
     },
@@ -343,7 +343,7 @@
     }
   },
   "15": {
-    "class_type": "FormatString",
+    "class_type": "DV_FormatString",
     "_meta": {
       "title": "Final Output \u2014 read JUDGE DECISION to pick the right prompt"
     },
@@ -366,7 +366,7 @@
     }
   },
   "18": {
-    "class_type": "OllamaOptionDisableThinking",
+    "class_type": "DV_OllamaOptionDisableThinking",
     "_meta": {
       "title": "Disable Thinking (default \u2014 avoids empty/truncated structured output on thinking models)"
     },

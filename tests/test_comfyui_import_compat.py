@@ -90,8 +90,8 @@ _SUBPROCESS_SCRIPT = textwrap.dedent(
 
     import comfydv
 
-    required = {"FormatString", "RandomChoice", "CircuitBreaker",
-                "OllamaClient", "LlamaCppClient", "ChatCompletion"}
+    required = {"DV_FormatString", "DV_RandomChoice", "DV_CircuitBreaker",
+                "DV_OllamaClient", "DV_LlamaCppClient", "DV_ChatCompletion"}
     missing = required - set(comfydv.NODE_CLASS_MAPPINGS)
     if missing:
         print(f"MISSING_NODES:{missing}")
