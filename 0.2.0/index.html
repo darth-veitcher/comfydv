@@ -1177,7 +1177,7 @@
 </tr>
 <tr>
 <td>Open an old workflow</td>
-<td>Replace each old node with the new node from the table</td>
+<td>Open it. Replace the nodes from before 0.2.0</td>
 <td><a href="#open-a-workflow-from-an-older-version">Open a workflow from an older version</a></td>
 </tr>
 <tr>
@@ -1302,8 +1302,17 @@ pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> 
 <td><code>seed_used</code></td>
 <td>The seed of the attempt that succeeded. Use it to repeat a result.</td>
 </tr>
+<tr>
+<td><code>client</code></td>
+<td>The <code>client</code> input, unchanged. Connect it to the next <strong>Chat Completion</strong>.</td>
+</tr>
+<tr>
+<td><code>options</code></td>
+<td>The <code>options</code> input, unchanged. It is empty when you do not connect <code>options</code>.</td>
+</tr>
 </tbody>
 </table>
+<p>To chain two <strong>Chat Completion</strong> nodes, connect <code>client</code>, <code>options</code> and <code>model_name</code> of the first node to the second node. Then you need only one client and one set of option nodes.</p>
 <p>A complete graph looks like this:</p>
 <p><img alt="Full LLM workflow" src="assets/ollama_workflow.png" /></p>
 <p>Two inputs control how long the node waits:</p>
@@ -1316,7 +1325,7 @@ pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> 
 <p>Set <code>structured_output</code> to <code>true</code> on <strong>Chat Completion</strong>. Then write a JSON Schema in <code>output_schema</code>. A JSON Schema is a description of the fields that you want and of their types.</p>
 <div class="language-json highlight"><pre><span></span><code><span class="p">{</span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;object&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;properties&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;subject&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;string&quot;</span><span class="p">},</span><span class="w"> </span><span class="nt">&quot;count&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;integer&quot;</span><span class="p">}},</span><span class="w"> </span><span class="nt">&quot;required&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;subject&quot;</span><span class="p">]}</span>
 </code></pre></div>
-<p>The node adds one output for each field, with a ComfyUI type: <code>STRING</code>, <code>INT</code>, <code>FLOAT</code> or <code>BOOLEAN</code>. The <code>response</code> output gives all the fields as one JSON text. If the model does not give a valid value for each required field, the node retries. After the last retry, it stops with an error.</p>
+<p>The node adds one output for each field, with a ComfyUI type: <code>STRING</code>, <code>INT</code>, <code>FLOAT</code> or <code>BOOLEAN</code>. The field outputs come after <code>model_name</code> and before <code>seed_used</code>. The <code>response</code> output gives all the fields as one JSON text. If the model does not give a valid value for each required field, the node retries. After the last retry, it stops with an error.</p>
 <p><img alt="Structured output" src="assets/structured_output.png" /></p>
 <h2 id="ask-a-model-about-an-image">Ask a model about an image</h2>
 <p>Connect an <code>IMAGE</code> to the <code>image</code> input of <strong>Chat Completion</strong>. A vision model can then describe the image, answer questions about it or read its text. A vision model is a model that accepts images.</p>
@@ -1437,30 +1446,33 @@ pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> 
 </ul>
 <p>You can connect more than one header node in a chain. All the nodes that use the client send the headers.</p>
 <h2 id="open-a-workflow-from-an-older-version">Open a workflow from an older version</h2>
-<p>Some nodes have new names, so that their names do not depend on the backend. If ComfyUI reports a missing node type in an old workflow, add the new node and connect it again. The nodes operate as before.</p>
+<p>Open the workflow. comfydv changes each node ID without <code>DV_</code> to the ID with <code>DV_</code>, for example <code>FormatString</code> to <code>DV_FormatString</code>. The names on the nodes do not change. Save the workflow again to keep the new IDs.</p>
+<p>comfydv does not change a node that the workflow records as a node of another pack, for example the <code>FormatString</code> node of ComfyLab-Pack.</p>
+<p>If a script sends API-format workflows to <code>/prompt</code>, change each <code>class_type</code> in the script. For example, change <code>"FormatString"</code> to <code>"DV_FormatString"</code>.</p>
+<p>Some node IDs also changed in 0.2.0, so that they do not depend on the backend. comfydv does not change these IDs. If ComfyUI reports a missing node type in a workflow from before 0.2.0, add the new node and connect it again. The nodes operate as before.</p>
 <table>
 <thead>
 <tr>
-<th>Old name</th>
-<th>New name</th>
+<th>ID before 0.2.0</th>
+<th>ID now</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>OllamaChatCompletion</code></td>
-<td><code>ChatCompletion</code></td>
+<td><code>DV_ChatCompletion</code></td>
 </tr>
 <tr>
 <td><code>OllamaModelSelector</code></td>
-<td><code>LLMModelSelector</code></td>
+<td><code>DV_LLMModelSelector</code></td>
 </tr>
 <tr>
 <td><code>OllamaLoadModel</code></td>
-<td><code>LLMLoadModel</code></td>
+<td><code>DV_LLMLoadModel</code></td>
 </tr>
 <tr>
 <td><code>OllamaUnloadModel</code></td>
-<td><code>LLMUnloadModel</code></td>
+<td><code>DV_LLMUnloadModel</code></td>
 </tr>
 <tr>
 <td><code>OLLAMA_CLIENT</code> socket</td>
@@ -1468,7 +1480,7 @@ pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> 
 </tr>
 </tbody>
 </table>
-<p><code>OllamaClient</code> has the same name. Connect its output to the new nodes again.</p>
+<p>When the workflow opens, comfydv changes <code>OllamaClient</code> to <code>DV_OllamaClient</code>. Connect its output to the new nodes again.</p>
 <h2 id="control-telemetry">Control telemetry</h2>
 <p>comfydv connects to the servers in your graph. When it loads, it also connects to Ollama at <code>OLLAMA_HOST</code>, <code>host.docker.internal:11434</code> or <code>localhost:11434</code> to fill the model lists. It connects to no other server. Some of the libraries that it uses can send data or check for updates. comfydv turns these off when it loads, unless you set them yourself:</p>
 <table>
@@ -1514,6 +1526,9 @@ pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> 
 <li>Image input needs a vision model, and llama.cpp also needs <code>--mmproj</code>.</li>
 <li>On llama.cpp, the sampling options (Temperature, Max Tokens, Top P, Top K, Repeat Penalty and Extra Body) have no effect. Set them when you start <code>llama-server</code>.</li>
 <li>On llama.cpp, the Seed node sets only the seeds of the retries.</li>
+<li>comfydv changes the node IDs without <code>DV_</code> only in the ComfyUI editor. An API-format workflow needs the IDs with <code>DV_</code>.</li>
+<li>If a saved node has an ID without <code>DV_</code> and no pack ID, and another installed pack registers the same ID, the node stays as the node of the other pack. Replace it with the comfydv node. Format String is an exception: comfydv finds its own Format String nodes from the template type.</li>
+<li>If a node of another pack has an ID without <code>DV_</code> and no pack ID, and that pack is not installed, comfydv changes it to the comfydv node.</li>
 <li>If another node pack loads FastMCP before comfydv, the three <code>FASTMCP_</code> defaults have no effect. To be sure, set the variables before you start ComfyUI.</li>
 </ul>
 <h2 id="technical-notes">Technical notes</h2>
@@ -1527,6 +1542,7 @@ pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> 
 <li><strong>Disable Thinking</strong>: each backend gets the setting in its own request format (<a href="https://github.com/darth-veitcher/comfydv/blob/main/project-management/ADRs/ADR-010-disable-thinking-toggle.md">ADR-010</a>).</li>
 <li><strong>Telemetry</strong>: <a href="https://github.com/darth-veitcher/comfydv/blob/main/project-management/ADRs/ADR-014-telemetry-off-by-default.md">ADR-014</a>.</li>
 <li><strong>Logging</strong>: comfydv uses the standard <code>logging</code> module and is silent by default (<a href="https://github.com/darth-veitcher/comfydv/blob/main/project-management/ADRs/ADR-001-stdlib-logging-over-console-libraries.md">ADR-001</a>, <a href="https://github.com/darth-veitcher/comfydv/blob/main/project-management/ADRs/ADR-002-nullhandler-pattern-for-library-loggers.md">ADR-002</a>).</li>
+<li><strong>Node IDs</strong>: each node ID starts with <code>DV_</code>, so that it cannot clash with the ID of another pack (<a href="https://github.com/darth-veitcher/comfydv/blob/main/project-management/ADRs/ADR-018-prefix-node-ids.md">ADR-018</a>).</li>
 <li><strong>All decisions</strong>: <a href="https://github.com/darth-veitcher/comfydv/blob/main/project-management/ADRs/README.md">project-management/ADRs/</a>.</li>
 <li><strong>License</strong>: <a href="https://github.com/darth-veitcher/comfydv/blob/main/LICENSE">AGPL-3.0</a>.</li>
 </ul>
@@ -1542,6 +1558,7 @@ uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </sp
 <h2 id="glossary">Glossary</h2>
 <ul>
 <li><strong>Backend</strong>: the server that runs the model: Ollama or llama.cpp.</li>
+<li><strong>API format</strong>: the workflow format that a script sends to the <code>/prompt</code> endpoint of ComfyUI. Each node has a <code>class_type</code>, which is its node ID.</li>
 <li><strong>CI</strong>: the checks that GitHub runs on each pull request.</li>
 <li><strong>Comfy Registry</strong>: the index of ComfyUI node packs, where ComfyUI Manager gets them.</li>
 <li><strong>Conventional Commits</strong>: a commit message format that starts with a type, for example <code>feat:</code> or <code>fix:</code>.</li>
@@ -1552,8 +1569,10 @@ uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </sp
 <li><strong>LLM (large language model)</strong>: a model that reads and writes text.</li>
 <li><strong>MCP (Model Context Protocol)</strong>: a standard way for a model to use tools on a server.</li>
 <li><strong>Node</strong>: one box on the ComfyUI canvas.</li>
+<li><strong>Node ID</strong>: the internal type name of a node, for example <code>DV_FormatString</code>. A workflow file keeps it.</li>
 <li><strong>Ollama</strong>: a program that downloads models and runs them on your own computer.</li>
 <li><strong>OpenTelemetry</strong>: a standard for trace data about what a program does.</li>
+<li><strong>Pack ID</strong>: the name of the node pack that the workflow keeps for each node (<code>cnr_id</code> or <code>aux_id</code>).</li>
 <li><strong>Pre-release</strong>: a version from <code>develop</code>, for tests. pip skips it unless you ask for it.</li>
 <li><strong>Projector</strong>: the file that lets a llama.cpp model accept images. <code>--mmproj</code> loads it.</li>
 <li><strong>PyPI</strong>: the Python package index, where <code>pip</code> gets packages.</li>

@@ -1236,23 +1236,28 @@ endpoint was found to silently discard per-request context-size options.</p>
 <span class="normal">730</span>
 <span class="normal">731</span>
 <span class="normal">732</span>
-<span class="normal">733</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">ChatCompletion</span><span class="p">:</span>
+<span class="normal">733</span>
+<span class="normal">734</span>
+<span class="normal">735</span>
+<span class="normal">736</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">ChatCompletion</span><span class="p">:</span>
     <span class="n">OUTPUT_NODE</span> <span class="o">=</span> <span class="kc">True</span>
 
-    <span class="c1"># &quot;seed_used&quot; is always the LAST output, after any dynamic structured-</span>
-    <span class="c1"># output fields — not inserted right after model_name — so a schema&#39;s</span>
-    <span class="c1"># fields keep starting at the same fixed index (3) they occupied before</span>
-    <span class="c1"># this output existed. Already-wired workflows (e.g.</span>
+    <span class="c1"># The trailing outputs (&quot;seed_used&quot;, then the &quot;client&quot; and &quot;options&quot;</span>
+    <span class="c1"># passthroughs) always come AFTER any dynamic structured-output fields —</span>
+    <span class="c1"># not inserted right after model_name — so a schema&#39;s fields keep</span>
+    <span class="c1"># starting at the same fixed index (3) they occupied before these</span>
+    <span class="c1"># outputs existed. A new trailing output goes at the end of</span>
+    <span class="c1"># _TAIL_RETURN_*, never in front of an existing one. Already-wired workflows (e.g.</span>
     <span class="c1"># workflows/ltx-i2v-pipeline.json) link FormatString inputs to a</span>
     <span class="c1"># ChatCompletion node&#39;s dynamic field by output *index*; inserting a</span>
     <span class="c1"># new fixed output ahead of those fields would silently repoint every</span>
     <span class="c1"># such link at the wrong socket.</span>
     <span class="n">_FIXED_RETURN_TYPES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;STRING&quot;</span><span class="p">,</span> <span class="s2">&quot;OLLAMA_HISTORY&quot;</span><span class="p">,</span> <span class="s2">&quot;STRING&quot;</span><span class="p">)</span>
     <span class="n">_FIXED_RETURN_NAMES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;response&quot;</span><span class="p">,</span> <span class="s2">&quot;updated_history&quot;</span><span class="p">,</span> <span class="s2">&quot;model_name&quot;</span><span class="p">)</span>
-    <span class="n">_SEED_RETURN_TYPE</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;INT&quot;</span><span class="p">,)</span>
-    <span class="n">_SEED_RETURN_NAME</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;seed_used&quot;</span><span class="p">,)</span>
-    <span class="n">_BASE_RETURN_TYPES</span> <span class="o">=</span> <span class="n">_FIXED_RETURN_TYPES</span> <span class="o">+</span> <span class="n">_SEED_RETURN_TYPE</span>
-    <span class="n">_BASE_RETURN_NAMES</span> <span class="o">=</span> <span class="n">_FIXED_RETURN_NAMES</span> <span class="o">+</span> <span class="n">_SEED_RETURN_NAME</span>
+    <span class="n">_TAIL_RETURN_TYPES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;INT&quot;</span><span class="p">,</span> <span class="s2">&quot;LLM_CLIENT&quot;</span><span class="p">,</span> <span class="s2">&quot;OLLAMA_OPTIONS&quot;</span><span class="p">)</span>
+    <span class="n">_TAIL_RETURN_NAMES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;seed_used&quot;</span><span class="p">,</span> <span class="s2">&quot;client&quot;</span><span class="p">,</span> <span class="s2">&quot;options&quot;</span><span class="p">)</span>
+    <span class="n">_BASE_RETURN_TYPES</span> <span class="o">=</span> <span class="n">_FIXED_RETURN_TYPES</span> <span class="o">+</span> <span class="n">_TAIL_RETURN_TYPES</span>
+    <span class="n">_BASE_RETURN_NAMES</span> <span class="o">=</span> <span class="n">_FIXED_RETURN_NAMES</span> <span class="o">+</span> <span class="n">_TAIL_RETURN_NAMES</span>
 
     <span class="c1"># Per-node-instance structured-output config, keyed by unique_id — same</span>
     <span class="c1"># pattern as FormatString.node_configs.</span>
@@ -1322,13 +1327,13 @@ endpoint was found to silently discard per-request context-size options.</p>
             <span class="k">return</span>
         <span class="n">names</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">schema</span><span class="p">[</span><span class="s2">&quot;properties&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
         <span class="c1"># Dynamic fields land between the fixed base outputs and the</span>
-        <span class="c1"># trailing seed_used — see _SEED_RETURN_TYPE&#39;s comment above.</span>
+        <span class="c1"># trailing outputs — see the comment above _FIXED_RETURN_TYPES.</span>
         <span class="bp">cls</span><span class="o">.</span><span class="n">RETURN_TYPES</span> <span class="o">=</span> <span class="p">(</span>
             <span class="bp">cls</span><span class="o">.</span><span class="n">_FIXED_RETURN_TYPES</span>
             <span class="o">+</span> <span class="n">_comfy_types_for_schema</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span>
-            <span class="o">+</span> <span class="bp">cls</span><span class="o">.</span><span class="n">_SEED_RETURN_TYPE</span>
+            <span class="o">+</span> <span class="bp">cls</span><span class="o">.</span><span class="n">_TAIL_RETURN_TYPES</span>
         <span class="p">)</span>
-        <span class="bp">cls</span><span class="o">.</span><span class="n">RETURN_NAMES</span> <span class="o">=</span> <span class="bp">cls</span><span class="o">.</span><span class="n">_FIXED_RETURN_NAMES</span> <span class="o">+</span> <span class="n">names</span> <span class="o">+</span> <span class="bp">cls</span><span class="o">.</span><span class="n">_SEED_RETURN_NAME</span>
+        <span class="bp">cls</span><span class="o">.</span><span class="n">RETURN_NAMES</span> <span class="o">=</span> <span class="bp">cls</span><span class="o">.</span><span class="n">_FIXED_RETURN_NAMES</span> <span class="o">+</span> <span class="n">names</span> <span class="o">+</span> <span class="bp">cls</span><span class="o">.</span><span class="n">_TAIL_RETURN_NAMES</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">chat</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
@@ -1464,8 +1469,9 @@ endpoint was found to silently discard per-request context-size options.</p>
             <span class="k">else</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">status_line</span><span class="si">}{</span><span class="n">response_text</span><span class="si">}</span><span class="s2">&quot;</span>
         <span class="p">)</span>
 
-        <span class="c1"># seed_used is appended last, after any dynamic structured fields —</span>
-        <span class="c1"># see ChatCompletion&#39;s _SEED_RETURN_TYPE comment for why.</span>
+        <span class="c1"># The trailing outputs come last, after any dynamic structured fields —</span>
+        <span class="c1"># see the comment above ChatCompletion._FIXED_RETURN_TYPES for why.</span>
+        <span class="c1"># client and options pass through unchanged, like model_name.</span>
         <span class="n">result_tuple</span> <span class="o">=</span> <span class="p">(</span><span class="n">response_text</span><span class="p">,</span> <span class="n">updated</span><span class="p">,</span> <span class="n">effective_model</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">structured_output</span><span class="p">:</span>
             <span class="k">assert</span> <span class="n">schema</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>  <span class="c1"># structured_output implies this was parsed</span>
@@ -1475,7 +1481,7 @@ endpoint was found to silently discard per-request context-size options.</p>
                 <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">ctype</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">schema</span><span class="p">[</span><span class="s2">&quot;properties&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">keys</span><span class="p">(),</span> <span class="n">comfy_types</span><span class="p">)</span>
             <span class="p">)</span>
             <span class="n">result_tuple</span> <span class="o">+=</span> <span class="n">extra</span>
-        <span class="n">result_tuple</span> <span class="o">+=</span> <span class="p">(</span><span class="n">seed_used</span><span class="p">,)</span>
+        <span class="n">result_tuple</span> <span class="o">+=</span> <span class="p">(</span><span class="n">seed_used</span><span class="p">,</span> <span class="n">client</span><span class="p">,</span> <span class="n">options</span><span class="p">)</span>
 
         <span class="k">return</span> <span class="p">{</span>
             <span class="s2">&quot;ui&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="p">[</span><span class="n">ui_text</span><span class="p">]},</span>
@@ -1522,9 +1528,7 @@ may show stale downstream socket typing until it runs once.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/comfydv/ollama.py</code></summary>
-              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">553</span>
-<span class="normal">554</span>
-<span class="normal">555</span>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">555</span>
 <span class="normal">556</span>
 <span class="normal">557</span>
 <span class="normal">558</span>
@@ -1550,7 +1554,9 @@ may show stale downstream socket typing until it runs once.</p>
 <span class="normal">578</span>
 <span class="normal">579</span>
 <span class="normal">580</span>
-<span class="normal">581</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@classmethod</span>
+<span class="normal">581</span>
+<span class="normal">582</span>
+<span class="normal">583</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@classmethod</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">update_outputs</span><span class="p">(</span>
     <span class="bp">cls</span><span class="p">,</span> <span class="n">unique_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">structured_output</span><span class="p">:</span> <span class="nb">bool</span><span class="p">,</span> <span class="n">schema</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -1572,13 +1578,13 @@ may show stale downstream socket typing until it runs once.</p>
         <span class="k">return</span>
     <span class="n">names</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">schema</span><span class="p">[</span><span class="s2">&quot;properties&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span>
     <span class="c1"># Dynamic fields land between the fixed base outputs and the</span>
-    <span class="c1"># trailing seed_used — see _SEED_RETURN_TYPE&#39;s comment above.</span>
+    <span class="c1"># trailing outputs — see the comment above _FIXED_RETURN_TYPES.</span>
     <span class="bp">cls</span><span class="o">.</span><span class="n">RETURN_TYPES</span> <span class="o">=</span> <span class="p">(</span>
         <span class="bp">cls</span><span class="o">.</span><span class="n">_FIXED_RETURN_TYPES</span>
         <span class="o">+</span> <span class="n">_comfy_types_for_schema</span><span class="p">(</span><span class="n">schema</span><span class="p">)</span>
-        <span class="o">+</span> <span class="bp">cls</span><span class="o">.</span><span class="n">_SEED_RETURN_TYPE</span>
+        <span class="o">+</span> <span class="bp">cls</span><span class="o">.</span><span class="n">_TAIL_RETURN_TYPES</span>
     <span class="p">)</span>
-    <span class="bp">cls</span><span class="o">.</span><span class="n">RETURN_NAMES</span> <span class="o">=</span> <span class="bp">cls</span><span class="o">.</span><span class="n">_FIXED_RETURN_NAMES</span> <span class="o">+</span> <span class="n">names</span> <span class="o">+</span> <span class="bp">cls</span><span class="o">.</span><span class="n">_SEED_RETURN_NAME</span>
+    <span class="bp">cls</span><span class="o">.</span><span class="n">RETURN_NAMES</span> <span class="o">=</span> <span class="bp">cls</span><span class="o">.</span><span class="n">_FIXED_RETURN_NAMES</span> <span class="o">+</span> <span class="n">names</span> <span class="o">+</span> <span class="bp">cls</span><span class="o">.</span><span class="n">_TAIL_RETURN_NAMES</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -2054,10 +2060,7 @@ backends from the same node.</p>
 
               <details class="mkdocstrings-source">
                 <summary>Source code in <code>src/comfydv/ollama.py</code></summary>
-                <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">923</span>
-<span class="normal">924</span>
-<span class="normal">925</span>
-<span class="normal">926</span>
+                <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">926</span>
 <span class="normal">927</span>
 <span class="normal">928</span>
 <span class="normal">929</span>
@@ -2097,7 +2100,10 @@ backends from the same node.</p>
 <span class="normal">963</span>
 <span class="normal">964</span>
 <span class="normal">965</span>
-<span class="normal">966</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">OllamaOptionDisableThinking</span><span class="p">:</span>
+<span class="normal">966</span>
+<span class="normal">967</span>
+<span class="normal">968</span>
+<span class="normal">969</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">OllamaOptionDisableThinking</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Turn off (or explicitly re-enable) a &quot;thinking&quot;-capable model&#39;s</span>
 <span class="sd">    chain-of-thought reasoning (ADR-010).</span>
 
@@ -2210,10 +2216,7 @@ deflection phrasing a specific model uses that the shipped patterns in
 
               <details class="mkdocstrings-source">
                 <summary>Source code in <code>src/comfydv/ollama.py</code></summary>
-                <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 969</span>
-<span class="normal"> 970</span>
-<span class="normal"> 971</span>
-<span class="normal"> 972</span>
+                <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 972</span>
 <span class="normal"> 973</span>
 <span class="normal"> 974</span>
 <span class="normal"> 975</span>
@@ -2313,7 +2316,10 @@ deflection phrasing a specific model uses that the shipped patterns in
 <span class="normal">1069</span>
 <span class="normal">1070</span>
 <span class="normal">1071</span>
-<span class="normal">1072</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">OllamaOptionRefusalRetry</span><span class="p">:</span>
+<span class="normal">1072</span>
+<span class="normal">1073</span>
+<span class="normal">1074</span>
+<span class="normal">1075</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">OllamaOptionRefusalRetry</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Retry with a bumped seed when a response looks like a soft</span>
 <span class="sd">    refusal/deflection rather than an actual error (see</span>
 <span class="sd">    ``_llm/retry.py``&#39;s ``is_refusal()``).</span>
