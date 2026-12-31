@@ -31,7 +31,7 @@ Each node has unit tests. The tests of the LLM nodes also run against a real Oll
 | Continue a conversation | `updated_history` → `history` | [Continue a conversation](#continue-a-conversation) |
 | Use llama.cpp | **LlamaCpp Client** | [Use llama.cpp instead of Ollama](#use-llamacpp-instead-of-ollama) |
 | Connect to a server that needs a password | **Ollama Header** nodes | [Connect to a server that needs a password](#connect-to-a-server-that-needs-a-password) |
-| Open an old workflow | Replace each old node with the new node from the table | [Open a workflow from an older version](#open-a-workflow-from-an-older-version) |
+| Open an old workflow | Open it. Replace the nodes from before 0.2.0 | [Open a workflow from an older version](#open-a-workflow-from-an-older-version) |
 | Control telemetry | Set an environment variable | [Control telemetry](#control-telemetry) |
 
 ## Install
@@ -151,6 +151,10 @@ The node shows the response, and the `response` output gives it to the next node
 | `updated_history` | The conversation so far, for the next **Chat Completion** |
 | `model_name` | The model that answered |
 | `seed_used` | The seed of the attempt that succeeded. Use it to repeat a result. |
+| `client` | The `client` input, unchanged. Connect it to the next **Chat Completion**. |
+| `options` | The `options` input, unchanged. It is empty when you do not connect `options`. |
+
+To chain two **Chat Completion** nodes, connect `client`, `options` and `model_name` of the first node to the second node. Then you need only one client and one set of option nodes.
 
 A complete graph looks like this:
 
@@ -171,7 +175,7 @@ Set `structured_output` to `true` on **Chat Completion**. Then write a JSON Sche
 {"type": "object", "properties": {"subject": {"type": "string"}, "count": {"type": "integer"}}, "required": ["subject"]}
 ```
 
-The node adds one output for each field, with a ComfyUI type: `STRING`, `INT`, `FLOAT` or `BOOLEAN`. The `response` output gives all the fields as one JSON text. If the model does not give a valid value for each required field, the node retries. After the last retry, it stops with an error.
+The node adds one output for each field, with a ComfyUI type: `STRING`, `INT`, `FLOAT` or `BOOLEAN`. The field outputs come after `model_name` and before `seed_used`. The `response` output gives all the fields as one JSON text. If the model does not give a valid value for each required field, the node retries. After the last retry, it stops with an error.
 
 ![Structured output](docs/assets/structured_output.png)
 
@@ -251,17 +255,23 @@ You can connect more than one header node in a chain. All the nodes that use the
 
 ## Open a workflow from an older version
 
-Some nodes have new names, so that their names do not depend on the backend. If ComfyUI reports a missing node type in an old workflow, add the new node and connect it again. The nodes operate as before.
+Open the workflow. comfydv changes each node ID without `DV_` to the ID with `DV_`, for example `FormatString` to `DV_FormatString`. The names on the nodes do not change. Save the workflow again to keep the new IDs.
 
-| Old name | New name |
+comfydv does not change a node that the workflow records as a node of another pack, for example the `FormatString` node of ComfyLab-Pack.
+
+If a script sends API-format workflows to `/prompt`, change each `class_type` in the script. For example, change `"FormatString"` to `"DV_FormatString"`.
+
+Some node IDs also changed in 0.2.0, so that they do not depend on the backend. comfydv does not change these IDs. If ComfyUI reports a missing node type in a workflow from before 0.2.0, add the new node and connect it again. The nodes operate as before.
+
+| ID before 0.2.0 | ID now |
 |---|---|
-| `OllamaChatCompletion` | `ChatCompletion` |
-| `OllamaModelSelector` | `LLMModelSelector` |
-| `OllamaLoadModel` | `LLMLoadModel` |
-| `OllamaUnloadModel` | `LLMUnloadModel` |
+| `OllamaChatCompletion` | `DV_ChatCompletion` |
+| `OllamaModelSelector` | `DV_LLMModelSelector` |
+| `OllamaLoadModel` | `DV_LLMLoadModel` |
+| `OllamaUnloadModel` | `DV_LLMUnloadModel` |
 | `OLLAMA_CLIENT` socket | `LLM_CLIENT` socket |
 
-`OllamaClient` has the same name. Connect its output to the new nodes again.
+When the workflow opens, comfydv changes `OllamaClient` to `DV_OllamaClient`. Connect its output to the new nodes again.
 
 ## Control telemetry
 
@@ -287,6 +297,9 @@ To turn one on again, set its variable before you start ComfyUI. For example, se
 - Image input needs a vision model, and llama.cpp also needs `--mmproj`.
 - On llama.cpp, the sampling options (Temperature, Max Tokens, Top P, Top K, Repeat Penalty and Extra Body) have no effect. Set them when you start `llama-server`.
 - On llama.cpp, the Seed node sets only the seeds of the retries.
+- comfydv changes the node IDs without `DV_` only in the ComfyUI editor. An API-format workflow needs the IDs with `DV_`.
+- If a saved node has an ID without `DV_` and no pack ID, and another installed pack registers the same ID, the node stays as the node of the other pack. Replace it with the comfydv node. Format String is an exception: comfydv finds its own Format String nodes from the template type.
+- If a node of another pack has an ID without `DV_` and no pack ID, and that pack is not installed, comfydv changes it to the comfydv node.
 - If another node pack loads FastMCP before comfydv, the three `FASTMCP_` defaults have no effect. To be sure, set the variables before you start ComfyUI.
 
 ## Technical notes
@@ -300,6 +313,7 @@ To turn one on again, set its variable before you start ComfyUI. For example, se
 - **Disable Thinking**: each backend gets the setting in its own request format ([ADR-010](project-management/ADRs/ADR-010-disable-thinking-toggle.md)).
 - **Telemetry**: [ADR-014](project-management/ADRs/ADR-014-telemetry-off-by-default.md).
 - **Logging**: comfydv uses the standard `logging` module and is silent by default ([ADR-001](project-management/ADRs/ADR-001-stdlib-logging-over-console-libraries.md), [ADR-002](project-management/ADRs/ADR-002-nullhandler-pattern-for-library-loggers.md)).
+- **Node IDs**: each node ID starts with `DV_`, so that it cannot clash with the ID of another pack ([ADR-018](project-management/ADRs/ADR-018-prefix-node-ids.md)).
 - **All decisions**: [project-management/ADRs/](project-management/ADRs/README.md).
 - **License**: [AGPL-3.0](LICENSE).
 
@@ -321,6 +335,7 @@ Integration tests need Ollama at `localhost:11434` (`just test-integration`). Sy
 ## Glossary
 
 - **Backend**: the server that runs the model: Ollama or llama.cpp.
+- **API format**: the workflow format that a script sends to the `/prompt` endpoint of ComfyUI. Each node has a `class_type`, which is its node ID.
 - **CI**: the checks that GitHub runs on each pull request.
 - **Comfy Registry**: the index of ComfyUI node packs, where ComfyUI Manager gets them.
 - **Conventional Commits**: a commit message format that starts with a type, for example `feat:` or `fix:`.
@@ -331,8 +346,10 @@ Integration tests need Ollama at `localhost:11434` (`just test-integration`). Sy
 - **LLM (large language model)**: a model that reads and writes text.
 - **MCP (Model Context Protocol)**: a standard way for a model to use tools on a server.
 - **Node**: one box on the ComfyUI canvas.
+- **Node ID**: the internal type name of a node, for example `DV_FormatString`. A workflow file keeps it.
 - **Ollama**: a program that downloads models and runs them on your own computer.
 - **OpenTelemetry**: a standard for trace data about what a program does.
+- **Pack ID**: the name of the node pack that the workflow keeps for each node (`cnr_id` or `aux_id`).
 - **Pre-release**: a version from `develop`, for tests. pip skips it unless you ask for it.
 - **Projector**: the file that lets a llama.cpp model accept images. `--mmproj` loads it.
 - **PyPI**: the Python package index, where `pip` gets packages.

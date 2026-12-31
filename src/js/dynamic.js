@@ -5,7 +5,7 @@ import { app } from "../../scripts/app.js";
 app.registerExtension({
   name: "org.darthveitcher.DynamicNodes",
   async beforeRegisterNodeDef(nodeType, nodeData, app) {
-    if (nodeData.name === "RandomChoice" || nodeData.name === "Random Choice") {
+    if (nodeData.name === "DV_RandomChoice") {
       const input_name = "input";
       const onConnectionsChange = nodeType.prototype.onConnectionsChange;
       nodeType.prototype.onConnectionsChange = function (

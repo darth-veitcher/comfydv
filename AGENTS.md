@@ -54,6 +54,7 @@ Other commands:
 - Write the test first, and do not commit a failing test ([constitution III](.specify/memory/constitution.md)).
 - Guard each `comfy`, `server` and `folder_paths` import. The tests run without ComfyUI ([constitution III and IV](.specify/memory/constitution.md)).
 - Do not move an existing output socket. Saved workflows connect by position ([constitution VI](.specify/memory/constitution.md)).
+- Start each new node ID with `DV_`, and add the node to the `_NODES` table in `src/comfydv/__init__.py`. Do not add an alias for an ID without `DV_` ([ADR-018](project-management/ADRs/ADR-018-prefix-node-ids.md)).
 - Use Conventional Commits. The `commit-msg` hook enforces them. Do not bypass it ([.claude/CLAUDE.md](.claude/CLAUDE.md)).
 - Cut branches from `develop`, and open PRs to `develop`. Only a release PR goes to `main` ([.claude/CLAUDE.md](.claude/CLAUDE.md)).
 - Write documentation and artefacts to [docs/WRITING.md](docs/WRITING.md). Use the `beacon-docs` skill.

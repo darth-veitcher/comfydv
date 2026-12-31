@@ -17,15 +17,15 @@
 import { app } from "../../scripts/app.js";
 
 /** Nodes whose model widget is a COMBO dropdown. */
-const LLM_COMBO_NODES = new Set(["LLMModelSelector", "LLMLoadModel"]);
+const LLM_COMBO_NODES = new Set(["DV_LLMModelSelector", "DV_LLMLoadModel"]);
 
 /** Nodes whose model widget is a plain STRING (accepts wired input). */
-const LLM_STRING_MODEL_NODES = new Set(["ChatCompletion"]);
+const LLM_STRING_MODEL_NODES = new Set(["DV_ChatCompletion"]);
 
 const LLM_ALL_NODES = new Set([...LLM_COMBO_NODES, ...LLM_STRING_MODEL_NODES]);
 
 /** Registered client node type -> backend param the /dv/ollama/models route expects. */
-const CLIENT_NODE_BACKENDS = { OllamaClient: "ollama", LlamaCppClient: "llamacpp" };
+const CLIENT_NODE_BACKENDS = { DV_OllamaClient: "ollama", DV_LlamaCppClient: "llamacpp" };
 
 /**
  * Fetch model list and update the node's model widget.
@@ -157,7 +157,7 @@ app.registerExtension({
     name: "comfydv.ollama.structuredOutput",
 
     async beforeRegisterNodeDef(nodeType, nodeData) {
-        if (nodeData.name !== "ChatCompletion") return;
+        if (nodeData.name !== "DV_ChatCompletion") return;
 
         const onNodeCreated = nodeType.prototype.onNodeCreated;
         nodeType.prototype.onNodeCreated = function () {
