@@ -2,8 +2,8 @@
 
 `ltx-i2v-pipeline.json` wires the 6-agent prompt-compiler pipeline from
 [`project-management/Work/planning/ltx.md`](../project-management/Work/planning/ltx.md)
-onto comfydv's existing generic LLM nodes — `OllamaClient`, `ChatCompletion`
-(structured output, image input) and `FormatString` (Jinja2 templating). No
+onto comfydv's existing generic LLM nodes — `DV_OllamaClient`, `DV_ChatCompletion`
+(structured output, image input) and `DV_FormatString` (Jinja2 templating). No
 new node code was needed; this is a wiring exercise, not a feature.
 
 ## Loading it
@@ -59,7 +59,7 @@ round-trips.
   `ChatCompletion` node's `timeout_secs=600` for the same headroom reason;
   lower it if your hardware is faster than the machine this was tuned
   against.
-- To use `LlamaCppClient` instead of `OllamaClient`, swap node `1`'s
+- To use `DV_LlamaCppClient` instead of `DV_OllamaClient`, swap node `1`'s
   `class_type` and `host` — every `ChatCompletion` node keeps working
   unchanged, since both emit the same `LLM_CLIENT` type (ADR-007). Note
   llama-server's context is fixed at process launch (`--ctx-size`), not

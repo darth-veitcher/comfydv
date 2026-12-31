@@ -13,7 +13,7 @@
 import { app } from "../../scripts/app.js";
 import { ComfyWidgets } from "../../scripts/widgets.js";
 
-const PREVIEW_NODES = new Set(["ChatCompletion", "FormatString", "RandomChoice"]);
+const PREVIEW_NODES = new Set(["DV_ChatCompletion", "DV_FormatString", "DV_RandomChoice"]);
 
 app.registerExtension({
     name: "comfydv.previewText",

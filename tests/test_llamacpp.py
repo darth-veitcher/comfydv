@@ -95,8 +95,8 @@ def test_node_contract():
 def test_registered_in_node_class_mappings():
     from comfydv import NODE_CLASS_MAPPINGS, NODE_DISPLAY_NAME_MAPPINGS
 
-    assert NODE_CLASS_MAPPINGS["LlamaCppClient"] is LlamaCppClient
-    assert "LlamaCppClient" in NODE_DISPLAY_NAME_MAPPINGS
+    assert NODE_CLASS_MAPPINGS["DV_LlamaCppClient"] is LlamaCppClient
+    assert "DV_LlamaCppClient" in NODE_DISPLAY_NAME_MAPPINGS
 
 
 # ---------------------------------------------------------------------------
