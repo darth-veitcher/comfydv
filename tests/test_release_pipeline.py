@@ -323,6 +323,21 @@ def test_g2_no_macos_metadata_in_the_repository_or_the_archive():
         assert ".DS_Store" in lines, ignore_file
 
 
+def test_g2_archive_code_has_no_pattern_the_registry_scan_prohibits():
+    """G2: the Comfy Registry scans each version and prohibits eval, exec and
+    code obfuscation (docs.comfy.org/registry/standards). A dynamic
+    __import__ reads as obfuscation, so the archive code uses plain imports."""
+    banned = re.compile(r"(?<![\w.])(eval|exec|__import__)\(")
+    files = [ROOT / "__init__.py", *(ROOT / "src").rglob("*.py")]
+    hits = [
+        f"{path.relative_to(ROOT)}:{n}"
+        for path in files
+        for n, line in enumerate(path.read_text().splitlines(), 1)
+        if banned.search(line.split("#", 1)[0])
+    ]
+    assert not hits, hits
+
+
 def test_changelog_has_the_insertion_flag_above_the_history():
     """P8 / R12: PSR's 'update' mode inserts each release at the flag, so the
     flag must sit above the hand-written entries, and the flag must match the
