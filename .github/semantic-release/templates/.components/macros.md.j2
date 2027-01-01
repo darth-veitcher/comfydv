@@ -228,3 +228,85 @@
 #}{%    set ns.commits = ordered_commits
 %}{%  endmacro
 %}
+
+
+
+{#
+  MACRO: find the stable release before a release (comfydv)
+  - "Before" is by tag date, not by version or by PSR's list order. PSR lists
+    releases in the order it finds their tags, and a release PR's first parent
+    is main, so it finds the previous stable tag before the pre-releases.
+  - parameter: releases, the released versions (any order)
+  - parameter: release, the release to look back from
+  - parameter: ns (namespace) with a `found` attribute, set to that release or none
+#}{%  macro find_previous_stable_release(releases, release, ns)
+%}{%    set ns.found = none
+%}{%    for candidate in releases
+%}{%      if not candidate.version.is_prerelease
+            and candidate.version != release.version
+            and candidate.tagged_date < release.tagged_date
+            and (ns.found is none or candidate.tagged_date > ns.found.tagged_date)
+%}{%        set ns.found = candidate
+%}{%      endif
+%}{%    endfor
+%}{%  endmacro
+%}
+
+
+{#
+  MACRO: collect the commits of a release (comfydv)
+  - PSR puts each commit in the release of the first tag after it. A
+    pre-release tag on develop (vX.Y.Z-dev.N) is a release too, so a stable
+    release made after pre-releases holds only the commits since the last
+    pre-release, and its notes can be empty.
+  - For a stable release, this macro also collects the commits of each
+    pre-release tagged after the previous stable release. This includes a
+    pre-release that sorts below that stable release, for example
+    0.3.0-dev.3 tagged after 0.3.0. For a pre-release, it collects only that
+    release.
+  - parameter: releases, the released versions (any order)
+  - parameter: release, the release to collect
+  - parameter: ns (namespace) with an `elements` dict (commit type -> commits)
+  - returns None but fills ns.elements
+#}{%  macro collect_release_elements(releases, release, ns)
+%}{%    set prev = namespace(found=none)
+%}{%    if not release.version.is_prerelease
+%}{%      set _ = find_previous_stable_release(releases, release, prev)
+%}{%    endif
+%}{%    for candidate in releases
+%}{%      if candidate.version == release.version
+            or (not release.version.is_prerelease
+                and candidate.version.is_prerelease
+                and candidate.tagged_date <= release.tagged_date
+                and (prev.found is none or candidate.tagged_date > prev.found.tagged_date))
+%}{%        for type_, commits in candidate["elements"].items()
+%}{%          set _ = ns.elements.update({type_: ns.elements.get(type_, []) + commits})
+%}{%        endfor
+%}{%      endif
+%}{%    endfor
+%}{%  endmacro
+%}
+
+
+{#
+  MACRO: find the release that a release's "Detailed Changes" link starts at (comfydv)
+  - A stable release compares with the previous stable release, so that the
+    link covers its pre-releases too. A pre-release compares with the
+    release tagged just before it.
+  - returns the tag of that release, or "" for the first release
+#}{%  macro previous_release_tag(releases, release)
+%}{%    set prev = namespace(found=none)
+%}{%    if release.version.is_prerelease
+%}{%      for candidate in releases
+%}{%        if candidate.version != release.version
+              and candidate.tagged_date < release.tagged_date
+              and (prev.found is none or candidate.tagged_date > prev.found.tagged_date)
+%}{%          set prev.found = candidate
+%}{%        endif
+%}{%      endfor
+%}{%    else
+%}{%      set _ = find_previous_stable_release(releases, release, prev)
+%}{%    endif
+%}{{    prev.found.version.as_tag() if prev.found is not none else ""
+}}{%  endmacro
+%}
