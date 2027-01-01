@@ -15,6 +15,44 @@ Changes that are not in a release yet are the commits since the last tag:
 
 <!-- version list -->
 
+## v0.3.1 (2027-01-01)
+
+### Bug Fixes
+
+- Keep .DS_Store out of the Comfy Registry archive
+  ([`0cb9c92`](https://github.com/darth-veitcher/comfydv/commit/0cb9c925a104cbc5cce6c0042c18697a1756473d))
+
+- Use a plain import of sys in the ComfyUI entry point
+  ([`fac63fe`](https://github.com/darth-veitcher/comfydv/commit/fac63fee7df958050a64d471f8e793608c3f1f33))
+
+- **release**: Date the release-notes ranges by tag, not by list order
+  ([`0f73ed5`](https://github.com/darth-veitcher/comfydv/commit/0f73ed5e61402e71c9cf40e7a9314fdb148f9f9a))
+
+### Chores
+
+- Merge v0.3.0 into develop
+  ([`2446a79`](https://github.com/darth-veitcher/comfydv/commit/2446a79131d2ba58782dd5778bf0a4e234a965c0))
+
+### Continuous Integration
+
+- **release**: List the pre-release commits in a stable release
+  ([`f38e531`](https://github.com/darth-veitcher/comfydv/commit/f38e531acf22fe22051a0a44099dbb426d3be809))
+
+### Testing
+
+- Failing gitflow tests for the stable release notes
+  ([`48f9f76`](https://github.com/darth-veitcher/comfydv/commit/48f9f76c6c224e91be233adc9698172e1022def6))
+
+- Failing test for eval, exec and __import__ in the archive code
+  ([`83eca97`](https://github.com/darth-veitcher/comfydv/commit/83eca97ef4d8fdf37e7a6f07c082aa80f92a080b))
+
+- Failing test that no .DS_Store reaches the Registry archive
+  ([`f102926`](https://github.com/darth-veitcher/comfydv/commit/f1029263a1ec053e2001a29446643faece5500f6))
+
+- Failing tests that a stable release lists its pre-release commits
+  ([`1d5037c`](https://github.com/darth-veitcher/comfydv/commit/1d5037c5cd236ee61d39a22c22032f8f9aa93080))
+
+
 ## v0.3.0 (2026-12-31)
 
 
