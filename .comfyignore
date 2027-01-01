@@ -19,3 +19,8 @@ AGENTS.md
 CLAUDE.md
 PUBLISHING.md
 .DS_Store
+# Planning notes, the Manager list entry and the pyenv file
+ROADMAP.md
+beacon.md
+comfy-manager-entry.json
+.python-version

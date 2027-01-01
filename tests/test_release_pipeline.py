@@ -323,6 +323,20 @@ def test_g2_registry_archive_leaves_out_development_files():
     assert {"tests", "specs", "project-management", "docs"} <= ignored
 
 
+def test_g2_registry_archive_leaves_out_planning_and_listing_files():
+    """G2: the archive holds only what ComfyUI loads. The 0.3.1 archive still
+    held the roadmap, the BEACON note, the Manager list entry and the pyenv
+    file."""
+    ignored = set((ROOT / ".comfyignore").read_text().split())
+    for name in (
+        "ROADMAP.md",
+        "beacon.md",
+        "comfy-manager-entry.json",
+        ".python-version",
+    ):
+        assert name in ignored, name
+
+
 def test_g2_no_macos_metadata_in_the_repository_or_the_archive():
     """G2: the Registry archive is built from the tracked files. 0.2.0 and 0.3.0
     shipped src/.DS_Store, a macOS Finder file that ComfyUI does not need."""
