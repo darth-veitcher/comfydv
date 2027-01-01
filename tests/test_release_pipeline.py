@@ -6,6 +6,7 @@ files and pyproject.toml. They need no network and no GitHub.
 """
 
 import re
+import subprocess
 import tomllib
 from pathlib import Path
 
@@ -308,6 +309,33 @@ def test_g2_registry_archive_leaves_out_development_files():
         if line.strip() and not line.startswith("#")
     }
     assert {"tests", "specs", "project-management", "docs"} <= ignored
+
+
+def test_g2_no_macos_metadata_in_the_repository_or_the_archive():
+    """G2: the Registry archive is built from the tracked files. 0.2.0 and 0.3.0
+    shipped src/.DS_Store, a macOS Finder file that ComfyUI does not need."""
+    tracked = subprocess.run(
+        ["git", "ls-files"], cwd=ROOT, check=True, capture_output=True, text=True
+    ).stdout.splitlines()
+    assert not [f for f in tracked if Path(f).name == ".DS_Store"]
+    for ignore_file in (".gitignore", ".comfyignore"):
+        lines = (ROOT / ignore_file).read_text().splitlines()
+        assert ".DS_Store" in lines, ignore_file
+
+
+def test_g2_archive_code_has_no_pattern_the_registry_scan_prohibits():
+    """G2: the Comfy Registry scans each version and prohibits eval, exec and
+    code obfuscation (docs.comfy.org/registry/standards). A dynamic
+    __import__ reads as obfuscation, so the archive code uses plain imports."""
+    banned = re.compile(r"(?<![\w.])(eval|exec|__import__)\(")
+    files = [ROOT / "__init__.py", *(ROOT / "src").rglob("*.py")]
+    hits = [
+        f"{path.relative_to(ROOT)}:{n}"
+        for path in files
+        for n, line in enumerate(path.read_text().splitlines(), 1)
+        if banned.search(line.split("#", 1)[0])
+    ]
+    assert not hits, hits
 
 
 def test_changelog_has_the_insertion_flag_above_the_history():
