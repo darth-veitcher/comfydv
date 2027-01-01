@@ -15,6 +15,9 @@ Changes that are not in a release yet are the commits since the last tag:
 
 <!-- version list -->
 
+## v0.3.0 (2026-12-31)
+
+
 ## v0.2.0 (2026-11-13)
 
 ### Continuous Integration
