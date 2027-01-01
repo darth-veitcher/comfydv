@@ -9,6 +9,7 @@ These tests run the pinned PSR with this project's own config and templates,
 in a throwaway git repository with pre-release tags.
 """
 
+import itertools
 import os
 import re
 import shutil
@@ -57,6 +58,25 @@ def _psr(repo: Path, *args: str) -> str:
     return result.stdout + result.stderr
 
 
+# Each commit gets its own time, one minute after the one before. PSR dates a
+# release from its tag, and the templates compare those dates.
+_minutes = itertools.count()
+
+
+def _dated(repo: Path, *args: str) -> None:
+    when = f"2026-01-01T00:00:00+00:00 +{next(_minutes)} minutes"
+    stamp = subprocess.run(
+        ["date", "-u", "-d", when, "+%Y-%m-%dT%H:%M:%S+00:00"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    env = {**os.environ, "GIT_AUTHOR_DATE": stamp, "GIT_COMMITTER_DATE": stamp}
+    subprocess.run(
+        ["git", *args], cwd=repo, env=env, check=True, capture_output=True, text=True
+    )
+
+
 def _commit(repo: Path, message: str, tag: str | None = None) -> None:
     (repo / "log.txt").write_text(
         (repo / "log.txt").read_text() + message + "\n"
@@ -64,18 +84,53 @@ def _commit(repo: Path, message: str, tag: str | None = None) -> None:
         else message + "\n"
     )
     _git(repo, "add", "-A")
-    _git(repo, "commit", "-q", "-m", message)
+    _dated(repo, "commit", "-q", "-m", message)
     if tag:
         _git(repo, "tag", tag)
 
 
+def _merge(repo: Path, ref: str, message: str) -> None:
+    _dated(repo, "merge", "-q", "--no-ff", ref, "-m", message)
+
+
 @pytest.fixture
 def repo(tmp_path: Path, monkeypatch) -> Path:
-    """A repository on main: v0.1.0, then two pre-releases, then a docs commit.
+    """A repository on main: v0.1.0, then two pre-releases, then a docs commit."""
+    return _linear_history(_new_repo(tmp_path, monkeypatch))
 
-    It uses this project's [tool.semantic_release] config and templates. The
-    build command and the uv.lock asset are left out: they need the project.
+
+@pytest.fixture
+def gitflow_repo(tmp_path: Path, monkeypatch) -> Path:
+    """The real gitflow shape, with the numbering slip that followed 0.3.0.
+
+    develop makes v0.2.0-dev.1. The release PR merges develop into main, and
+    PSR tags v0.2.0. develop does not get v0.2.0 back at once, so its next
+    pre-release is v0.2.0-dev.2, tagged after v0.2.0 but sorting below it.
+    Then develop merges v0.2.0 and makes v0.2.1-dev.1. The next release PR
+    merges develop into main: its first parent is main, so PSR finds v0.2.0
+    before the two pre-releases.
     """
+    repo = _new_repo(tmp_path, monkeypatch)
+    _commit(repo, "chore: initial commit", tag="v0.1.0")
+    _git(repo, "checkout", "-q", "-b", "develop")
+    _commit(repo, "feat: add the alpha node", tag="v0.2.0-dev.1")
+    _git(repo, "checkout", "-q", "main")
+    _merge(repo, "develop", "Merge pull request #1 from example/develop")
+    _dated(repo, "commit", "-q", "--allow-empty", "-m", "chore(release): 0.2.0")
+    _git(repo, "tag", "v0.2.0")
+    _git(repo, "checkout", "-q", "develop")
+    _commit(repo, "fix: repair the beta socket", tag="v0.2.0-dev.2")
+    _merge(repo, "v0.2.0", "chore: merge v0.2.0 into develop")
+    _commit(repo, "fix: mend the gamma route", tag="v0.2.1-dev.1")
+    _git(repo, "checkout", "-q", "main")
+    _merge(repo, "develop", "Merge pull request #2 from example/develop")
+    return repo
+
+
+def _new_repo(tmp_path: Path, monkeypatch) -> Path:
+    """An empty repository with this project's [tool.semantic_release] config
+    and templates. The build command and the uv.lock asset are left out: they
+    need the project."""
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(tmp_path / "gitconfig"))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     repo = tmp_path / "repo"
@@ -100,7 +155,10 @@ def repo(tmp_path: Path, monkeypatch) -> Path:
     shutil.copytree(TEMPLATES, repo / psr["changelog"]["template_dir"])
     flag = psr["changelog"]["insertion_flag"]
     (repo / "CHANGELOG.md").write_text(f"# Changelog\n\n{flag}\n")
+    return repo
 
+
+def _linear_history(repo: Path) -> Path:
     _commit(repo, "chore: initial commit", tag="v0.1.0")
     _commit(repo, "feat: add the alpha node", tag="v0.2.0-dev.1")
     _commit(repo, "fix: repair the beta socket", tag="v0.2.0-dev.2")
@@ -165,3 +223,28 @@ def test_the_test_runs_the_psr_that_the_release_workflow_installs():
     for pin in ("python-semantic-release==", "gitpython<"):
         (workflow_pin,) = re.findall(rf'"({re.escape(pin)}[^"]+)"', run)
         assert workflow_pin in dev, (workflow_pin, dev)
+
+
+def test_gitflow_stable_release_lists_every_prerelease_since_the_last_stable(
+    gitflow_repo,
+):
+    """0.3.1 case: the two pre-releases after v0.2.0 belong to v0.2.1, even
+    though v0.2.0-dev.2 sorts below v0.2.0 and PSR finds v0.2.0 first."""
+    out = _psr(gitflow_repo, "version", "--no-push", "--no-vcs-release")
+    assert "0.2.1" in out
+    entry = _section((gitflow_repo / "CHANGELOG.md").read_text(), "v0.2.1")
+    notes = _release_notes(gitflow_repo, "v0.2.1")
+    for text in (entry, notes):
+        assert "Repair the beta socket" in text
+        assert "Mend the gamma route" in text
+        assert "Add the alpha node" not in text
+    assert "compare/v0.2.0...v0.2.1" in notes
+
+
+def test_gitflow_earlier_stable_release_keeps_only_its_own_prereleases(
+    gitflow_repo,
+):
+    notes = _release_notes(gitflow_repo, "v0.2.0")
+    assert "Add the alpha node" in notes
+    assert "Repair the beta socket" not in notes
+    assert "compare/v0.1.0...v0.2.0" in notes
