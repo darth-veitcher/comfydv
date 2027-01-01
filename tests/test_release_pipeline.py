@@ -301,6 +301,18 @@ def test_w9_develop_is_synced_after_a_stable_release():
     assert "git push origin develop" in step["run"]
 
 
+def test_w9_sync_merges_the_release_tag_not_a_stale_origin_main():
+    """W9: PSR pushes the release commit and the tag to a URL, not through the
+    `origin` remote, so `origin/main` on the runner still names the commit
+    before the release. After 0.3.0, the sync merged that commit, develop did
+    not contain v0.3.0, and the next pre-release was 0.3.0-dev.3 (lower than
+    0.3.0). The sync must merge the tag that PSR made."""
+    run = _step("Sync develop")["run"]
+    merge = next(line for line in run.splitlines() if "git merge" in line)
+    assert "origin/main" not in merge
+    assert '"$TAG"' in merge
+
+
 def test_g2_registry_archive_leaves_out_development_files():
     """G2: the Registry archive holds only what ComfyUI loads."""
     ignored = {

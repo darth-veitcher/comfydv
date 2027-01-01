@@ -162,8 +162,12 @@ jobs:
           set -euo pipefail
           git fetch origin develop
           git checkout -B develop origin/develop
+          # Merge the tag that PSR made, not origin/main: PSR pushes to a URL,
+          # so origin/main here still names the commit before the release.
+          # Merging that commit left v0.3.0 out of develop, and PSR then made
+          # 0.3.0-dev.3 instead of 0.3.1-dev.1.
           # Prefer main's content on PSR-managed files: main is the source
           # of truth for stable version numbers after a release.
-          git merge --no-ff -X theirs origin/main \
+          git merge --no-ff -X theirs "$TAG" \
             -m "chore(release): sync develop with main after $TAG"
           git push origin develop
