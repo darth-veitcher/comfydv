@@ -2,8 +2,9 @@
 name = "comfydv"
 version = "0.3.1"
 requires-python = ">=3.11"
-description = "Quality of life ComfyUI nodes: dynamic string formatting, seed-controlled random selection, and conditional queue interruption."
+description = "ComfyUI nodes for local LLMs on Ollama and llama.cpp: chat, structured output and image input. Also Format String, Random Choice and Circuit Breaker utility nodes."
 readme = "README.md"
+license = { file = "LICENSE" }
 authors = [
     { name = "darth-veitcher", email = "1722315+darth-veitcher@users.noreply.github.com" }
 ]
@@ -12,7 +13,8 @@ dependencies = [
     "jinja2>=3.1.6",
     "pydantic>=2.12",
     "pydantic-ai-harness[codemode]==0.68.0",
-    "pydantic-ai-slim[openai,mcp]==2.68.0",
+    # pydantic-ai-harness pins the exact pydantic-ai-slim version (ADR-013).
+    "pydantic-ai-slim[openai,mcp]>=2.68.0",
 ]
 
 [project.urls]

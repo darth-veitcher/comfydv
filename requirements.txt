@@ -3,5 +3,5 @@
 # See ADR-003: never auto-generate this file with `uv export`.
 jinja2>=3.1.6
 pydantic>=2.12
-pydantic-ai-slim[openai,mcp]==2.68.0
+pydantic-ai-slim[openai,mcp]>=2.68.0
 pydantic-ai-harness[codemode]==0.68.0
