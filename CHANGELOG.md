@@ -15,6 +15,19 @@ Changes that are not in a release yet are the commits since the last tag:
 
 <!-- version list -->
 
+## v0.3.2 (2027-01-01)
+
+### Bug Fixes
+
+- Declare the license and correct the Registry metadata
+  ([`a91e43f`](https://github.com/darth-veitcher/comfydv/commit/a91e43f56a532b61e85912baa034686d18353f7d))
+
+### Testing
+
+- Failing tests for the Registry metadata and the entry point
+  ([`a6ada7c`](https://github.com/darth-veitcher/comfydv/commit/a6ada7c02ba89f2ca64c3b912aca047932fb2422))
+
+
 ## v0.3.1 (2027-01-01)
 
 ### Bug Fixes
