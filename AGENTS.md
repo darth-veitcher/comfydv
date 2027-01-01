@@ -87,5 +87,5 @@ Other commands:
 - **Importing `comfydv` tries to reach Ollama.** The package populates the model dropdowns at import time. Without a server, it logs a warning and continues. This is not an error.
 - **Ollama's OpenAI-compatible endpoint resets `num_ctx` on each request.** Use the native `/api/chat` endpoint for Ollama (ADR-009, ADR-011).
 - **The sampling option nodes have no effect on llama.cpp.** llama-server ignores the nested `options` object. Set the values as `llama-server` start options. The Seed node has an effect only on retries.
-- **pydantic-ai has an exact pin.** `pydantic-ai-harness` requires the exact pydantic-ai version, so upgrade both together (ADR-013).
+- **pydantic-ai has an exact pin.** `pydantic-ai-harness` has an exact pin, and it sets the exact pydantic-ai version. Upgrade both together, and update the `pydantic-ai-slim` lower bound (ADR-013).
 - **ty cannot read the signature of `pytest.skip`.** The `ty: ignore` comments in `tests/conftest.py` are correct.
