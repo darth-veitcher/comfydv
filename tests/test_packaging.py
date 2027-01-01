@@ -81,27 +81,6 @@ MANAGER_REQUIRED_FIELDS = {
     "nodename",
 }
 EXPECTED_INSTALL_TYPE = "git-clone"
-EXPECTED_NODENAMES = {
-    # Original nodes
-    "Format String (Python f-strings)",
-    "Random Choice",
-    "Circuit Breaker",
-    # Ollama integration nodes (spec 006)
-    "Ollama Client",
-    "LLM Model Selector",
-    "LLM Load Model",
-    "LLM Unload Model",
-    "Chat Completion",
-    "Ollama Option — Temperature",
-    "Ollama Option — Seed",
-    "Ollama Option — Max Tokens",
-    "Ollama Option — Top P",
-    "Ollama Option — Top K",
-    "Ollama Option — Repeat Penalty",
-    "Ollama Option — Extra Body",
-    "Ollama Debug History",
-    "Ollama History Length",
-}
 
 
 class TestManagerEntry:
@@ -133,9 +112,54 @@ class TestManagerEntry:
 
         data = json.loads(MANAGER_ENTRY.read_text())
         nodenames = set(data.get("nodename", []))
-        assert nodenames == EXPECTED_NODENAMES, (
-            f"nodename list mismatch.\nExpected: {EXPECTED_NODENAMES}\nGot: {nodenames}"
+        expected = set(_display_names())
+        assert nodenames == expected, (
+            f"nodename list mismatch.\nMissing: {expected - nodenames}\n"
+            f"Unknown: {nodenames - expected}"
         )
+
+    def test_manager_entry_description_names_the_llm_backends(self):
+        import json
+
+        description = json.loads(MANAGER_ENTRY.read_text())["description"]
+        assert "Ollama" in description
+        assert "llama.cpp" in description
+
+
+def _display_names() -> list[str]:
+    import comfydv
+
+    return list(comfydv.NODE_DISPLAY_NAME_MAPPINGS.values())
+
+
+def _pyproject() -> dict:
+    import tomllib
+
+    return tomllib.loads((REPO_ROOT / "pyproject.toml").read_text())
+
+
+class TestRegistryMetadata:
+    """The Comfy Registry reads [project] and [tool.comfy]. Every popular pack
+    (Impact Pack, the Manager, rgthree-comfy, KJNodes) declares its license."""
+
+    def test_pyproject_declares_the_license_file(self):
+        assert _pyproject()["project"].get("license") == {"file": "LICENSE"}
+        assert (REPO_ROOT / "LICENSE").is_file()
+
+    def test_pyproject_description_names_the_llm_backends(self):
+        description = _pyproject()["project"]["description"]
+        assert "Ollama" in description
+        assert "llama.cpp" in description
+
+    def test_only_the_harness_pins_pydantic_ai_exactly(self):
+        """pydantic-ai-harness pins the exact pydantic-ai-slim version
+        (ADR-013). A second exact pin adds nothing, and it can conflict with
+        other packs in the shared ComfyUI environment."""
+        deps = _pyproject()["project"]["dependencies"] + _requirements_lines()
+        for dep in deps:
+            if dep.lower().startswith("pydantic-ai-slim"):
+                assert "==" not in dep, dep
+        assert any(d.startswith("pydantic-ai-harness") and "==" in d for d in deps)
 
 
 ROOT_INIT = REPO_ROOT / "__init__.py"
@@ -234,6 +258,34 @@ def test_package_imports_without_comfyui():
     result = subprocess.run(
         [sys.executable, "-c", script],
         env={"PYTHONPATH": str(src), "PATH": ""},
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=120,
+    )
+    assert result.returncode == 0, result.stderr[-2000:]
+
+
+def test_entry_point_exports_nodes_when_loaded_without_comfyui():
+    """A tool that loads the pack folder as a package, as ComfyUI does but
+    before ComfyUI's own modules are imported, must see the nodes. The old
+    guard on sys.modules exported none."""
+    import subprocess
+    import sys
+
+    script = (
+        "import importlib.util, sys; "
+        f"spec = importlib.util.spec_from_file_location('comfydv_pack', {str(ROOT_INIT)!r}, "
+        f"submodule_search_locations=[{str(REPO_ROOT)!r}]); "
+        "mod = importlib.util.module_from_spec(spec); "
+        "sys.modules['comfydv_pack'] = mod; spec.loader.exec_module(mod); "
+        "assert 'comfy' not in sys.modules; "
+        "assert 'DV_FormatString' in mod.NODE_CLASS_MAPPINGS, mod.NODE_CLASS_MAPPINGS"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        env={"PATH": ""},
+        cwd="/",
         capture_output=True,
         text=True,
         check=False,
