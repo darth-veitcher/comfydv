@@ -15,3 +15,6 @@ htmlcov/
 
 # Local docs
 site/
+
+# macOS Finder metadata
+.DS_Store
