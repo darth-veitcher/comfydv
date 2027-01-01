@@ -6,6 +6,7 @@ files and pyproject.toml. They need no network and no GitHub.
 """
 
 import re
+import subprocess
 import tomllib
 from pathlib import Path
 
@@ -308,6 +309,18 @@ def test_g2_registry_archive_leaves_out_development_files():
         if line.strip() and not line.startswith("#")
     }
     assert {"tests", "specs", "project-management", "docs"} <= ignored
+
+
+def test_g2_no_macos_metadata_in_the_repository_or_the_archive():
+    """G2: the Registry archive is built from the tracked files. 0.2.0 and 0.3.0
+    shipped src/.DS_Store, a macOS Finder file that ComfyUI does not need."""
+    tracked = subprocess.run(
+        ["git", "ls-files"], cwd=ROOT, check=True, capture_output=True, text=True
+    ).stdout.splitlines()
+    assert not [f for f in tracked if Path(f).name == ".DS_Store"]
+    for ignore_file in (".gitignore", ".comfyignore"):
+        lines = (ROOT / ignore_file).read_text().splitlines()
+        assert ".DS_Store" in lines, ignore_file
 
 
 def test_changelog_has_the_insertion_flag_above_the_history():
